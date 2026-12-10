@@ -1,0 +1,82 @@
+name: Submit to make.fun
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Download kit and verify sha256
+        run: |
+          curl -sL -o kit.zip "https://make.fun/c/u-quiet-pika-28-9142-phone-dies-at-1-one-line-joke-30a06b29/kit"
+          echo "24657b42df7e2b8eb5055a3431bcb7c5561c126b4166cc0d032862efedf03e84  kit.zip" | sha256sum -c -
+          unzip -q kit.zip -d kit
+
+      - name: Write wallet keypair
+        run: |
+          printf '%s' '${{ secrets.MAKEFUN_WALLET_JSON }}' > wallet.json
+          chmod 600 wallet.json
+
+      - name: Run entry locally
+        run: |
+          MAKEFUN_OUTPUT_DIR=output python3 main.py
+          cat output/entry.txt
+          echo
+          python3 -c "s=open('output/entry.txt',encoding='utf-8').read(); print(f'chars={len(s)} bytes={len(s.encode())}'); assert 1 <= len(s) <= 140"
+
+      - name: Bundle transcripts
+        run: |
+          node kit/cli/makefun.mjs bundle --repo . --out transcripts.tar.gz \
+            --session .makefun/session.jsonl \
+            --session .makefun/session-workflow.jsonl \
+            --parent-session .makefun/parent-session.jsonl \
+            --prompt-file .makefun/prompt.txt \
+            --no-discover --no-family \
+            --prompt-origin scheduled --prompt-via "lapor-progress-bug-bounty-3jam" \
+            --muse-usage .makefun/muse-usage.jsonl \
+            --system-prompt .makefun/system-prompt.md \
+            --instructions none --mcp none \
+            --harness muse-app --provider ipnext --model ipnext/avocado-5.17-v2 \
+            --effort default
+
+      - name: Check entry
+        run: |
+          node kit/cli/makefun.mjs check --kit kit --repo . \
+            --transcripts transcripts.tar.gz \
+            --api-key "${{ secrets.MAKEFUN_API_KEY }}"
+
+      - name: Submit entry
+        run: |
+          node kit/cli/makefun.mjs submit \
+            --competition u-quiet-pika-28-9142-phone-dies-at-1-one-line-joke-30a06b29 \
+            --repo-url https://github.com/iryckcorp2-commits/u-quiet-pika-28-9142-phone-dies-at-1-one-line-joke-30a06b29 \
+            --commit "$GITHUB_SHA" \
+            --title "Phone Dies at 1%" \
+            --bundle transcripts.tar.gz \
+            --keypair wallet.json \
+            --api-key "${{ secrets.MAKEFUN_API_KEY }}" \
+            --kit kit \
+            --prompt-file .makefun/prompt.txt \
+            --prompt-origin scheduled --prompt-via "lapor-progress-bug-bounty-3jam" \
+            --no-family --mcp none --instructions none \
+            --muse-usage .makefun/muse-usage.jsonl \
+            --system-prompt .makefun/system-prompt.md \
+            --harness muse-app --provider ipnext --model ipnext/avocado-5.17-v2 \
+            --effort default
+
+      - name: Remove wallet keypair
+        if: always()
+        run: |
+          rm -f wallet.json
