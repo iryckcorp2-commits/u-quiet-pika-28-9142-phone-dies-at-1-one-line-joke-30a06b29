@@ -21,7 +21,7 @@ jobs:
       - name: Download kit and verify sha256
         run: |
           curl -sL -o kit.zip "https://make.fun/c/u-quiet-pika-28-9142-phone-dies-at-1-one-line-joke-30a06b29/kit"
-          echo "24657b42df7e2b8eb5055a3431bcb7c5561c126b4166cc0d032862efedf03e84  kit.zip" | sha256sum -c -
+          echo "1fe4f44e94677c7bcc1cd0eb29e6827955eb19c1782de7fd871e2d6e60082e42  kit.zip" | sha256sum -c -
           unzip -q kit.zip -d kit
 
       - name: Write wallet keypair
