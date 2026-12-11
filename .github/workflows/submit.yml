@@ -21,7 +21,7 @@ jobs:
       - name: Download kit and verify sha256
         run: |
           curl -sL -o kit.zip "https://make.fun/c/u-quiet-pika-28-9142-phone-dies-at-1-one-line-joke-30a06b29/kit"
-          echo "1fe4f44e94677c7bcc1cd0eb29e6827955eb19c1782de7fd871e2d6e60082e42  kit.zip" | sha256sum -c -
+          echo "01733adf28d9dc24872705da42505c3c91d198f0326953ed3f708f9ffbf1478d  kit.zip" | sha256sum -c -
           mkdir -p kit && tar -xzf kit.zip -C kit --strip-components=1
 
       - name: Write wallet keypair
@@ -67,14 +67,7 @@ jobs:
             --bundle transcripts.tar.gz \
             --keypair wallet.json \
             --api-key "${{ secrets.MAKEFUN_API_KEY }}" \
-            --kit kit \
-            --prompt-file .makefun/prompt.txt \
-            --prompt-origin scheduled --prompt-via "lapor-progress-bug-bounty-3jam" \
-            --no-family --mcp none --instructions none \
-            --muse-usage .makefun/muse-usage.jsonl \
-            --system-prompt .makefun/system-prompt.md \
-            --harness muse-app --provider ipnext --model ipnext/avocado-5.17-v2 \
-            --effort default
+            --kit kit
 
       - name: Remove wallet keypair
         if: always()
